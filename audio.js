@@ -104,6 +104,28 @@ function sound(name, heavy = false, id = 0, fin = false) {
       voice('triangle', 665, 352, 0.092, 0.14)
       voice('noise', 5500, 1400, 0.12, 0.07)
       break
+    case 'jump':
+      voice('noise', 430, 1640, 0.297, 0.251, 0, 0.052)
+      voice('sine', 114, 206, 0.238, 0.109)
+      break
+    case 'reel': {
+      // A short rising chirp and an airy tail follow the spring back.
+      let tone = [161, 215, 319, 122][id] * alt
+      voice('triangle', tone, tone * 2.88, heavy ? 0.222 : 0.147, 0.047, 0.033, 0.055)
+      voice('noise', 360, 3072, 0.215, 0.129, 0.03, 0.088)
+      break
+    }
+    case 'land':
+      voice('lowpass', 1019, 158, 0.211, 0.468)
+      voice('sine', 124, 49, 0.238, id === 3 ? 0.476 : 0.245)
+      break
+    case 'immune':
+      for (let i = 0; i < 3; i++) voice('sine', 632 + i * 186, 1600 + i * 192, 0.254, 0.087, i * 0.025)
+      break
+    case 'pulse':
+      voice('noise', 1370, 518, 0.27, 0.091)
+      voice('triangle', 258, 97, 0.139, 0.1)
+      break
     case 'start':
       low()
       voice('noise', 171, 2310, 0.63, 0.14)
@@ -172,6 +194,21 @@ function sound(name, heavy = false, id = 0, fin = false) {
       }
       break
     case 'special':
+      if (id === 0) {
+        for (let i = 0; i < 4; i++)
+          voice('sawtooth', 108 + i * 24, 57 + i * 8, 0.487, 0.041, 0.071 * i, 0.055)
+      }
+      if (id === 1) {
+        for (let i = 0; i < 4; i++)
+          voice('sine', 1304 + i * 100, 2004 + i * 175, 0.39, 0.041, 0.05 * i, 0.083)
+      }
+      if (id === 2) {
+        for (let i = 0; i < 13; i++) voice('noise', 5777, 1400, 0.076, 0.32, 0.042 * i)
+      }
+      if (id === 3) {
+        for (let i = 0; i < 3; i++) low(0.66, 0.16 * i)
+      }
+
       for (let n of [1, 1.5, 2])
         voice(
           'triangle',

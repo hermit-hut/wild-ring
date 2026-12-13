@@ -15,6 +15,8 @@ import {
   plane,
   camera,
 } from './core.js'
+import { Aura } from './aura.js'
+import { states } from './conditions.js'
 import { Impact } from './burst.js'
 import { roster } from './roster.js'
 const white = 0xfff8c9,
@@ -83,7 +85,7 @@ class Wake {
     for (let j = 0; j < 14; j++) {
       let p = track[min(j, track.length - 1)].point,
         w =
-          (this.strong ? 0.338 : 0.219) *
+          (this.strong ? 0.467 : 0.298) *
           (1 - (j / 13) ** 1.3) *
           (1 - clamp(track[min(j, track.length - 1)].age / 0.181) ** 3)
       this.xyz.setXYZ(j * 2, p.x, p.y - w, p.z)
@@ -96,6 +98,7 @@ class Wake {
 export class Effects {
   constructor(actors) {
     this.root = group(actors)
+    this.auras = [new Aura(this.root), new Aura(this.root)]
     this.burst = new Impact(this.root)
     this.sparks = []
     this.rings = []
@@ -232,6 +235,23 @@ export class Effects {
   }
   trigger(name, f, data) {
     let col = f?.cfg.color || ice
+    if (name === 'pulse') {
+      let [title, color] = states[data.key]
+      this.number(data.point, title, '−' + data.damage, color)
+      this.spray(data.point, color, 10, 2.05)
+      return
+    }
+    if (name === 'immune') {
+      this.number(data.point, '免疫', '', '#9dffd6')
+      this.ring(data.point, 0x7affe4, 1.35)
+      return
+    }
+    if (name === 'jump' || name === 'land') {
+      let p = f.pos.clone().add(V(0, 0.032, 0))
+      this.ring(p, col, name === 'land' ? 1.73 : 1.16, true)
+      this.spray(p, 0xfde3c0, name === 'jump' ? 11 : 23, 2.49)
+      if (name === 'land' && f.id === 3) this.shake = max(this.shake, 0.054)
+    }
     if (name === 'dash') {
       this.spray(f.pos.clone().add(V(0, 0.1, 0)), col, 19, 2.61)
       this.ring(f.pos.clone().add(V(0, 0.028, 0)), col, 1.24, true)
@@ -248,6 +268,12 @@ export class Effects {
     if (name === 'miss') {
       this.number(p, '闪避', '', '#bdffff')
       return
+    }
+    if (data.striker === 3 && (force || data.fin)) {
+      let floor = p.clone()
+      floor.y = 0.041
+      this.ring(floor, 0xffd474, data.fin ? 4.12 : 2.14, true)
+      this.spray(floor, 0x9cbfff, data.fin ? 67 : 29, 7.1)
     }
     let tint = amount
       ? data.super
@@ -298,6 +324,7 @@ export class Effects {
   }
   update(dt, game, t, live) {
     this.burst.update(dt)
+    game.players.forEach((f, i) => this.auras[i].update(f, t, !!game.reason, game.elapsed === undefined))
     for (let i = 0; i < 4; i++)
       this.wakes[i].update(game.players[i >> 1].arms[i % 2], live, dt, game.players[i >> 1].cfg.color)
     this.punch *= Math.exp(-dt * 5.24)
@@ -313,8 +340,8 @@ export class Effects {
     }
     for (let { arms, cfg } of game.players)
       for (let a of arms) {
-        if (a.phase === 'out' && a.reach > 0.54 && live)
-          this.spray(a.tip, cfg.color, a.super ? 6 : 2, 1.6, true)
+        if (a.phase === 'out' && a.reach > 0.14 && live)
+          this.spray(a.tip, cfg.color, a.super ? 8 : 2, 2.31, true)
       }
     for (let r of this.rings)
       if (r.visible) {

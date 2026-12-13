@@ -1,4 +1,6 @@
-node_modules/
+node_modules
+highlights/
+showcase/
 .DS_Store
 *.raw
 *.mp4

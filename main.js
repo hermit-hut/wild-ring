@@ -19,6 +19,7 @@ import {
 } from './core.js'
 import { draw, updateArena } from './arena.js'
 import { pose, createFighter } from './animal.js'
+import { states } from './conditions.js'
 import { roster } from './roster.js'
 import { Match, make } from './combat.js'
 import { audio } from './audio.js'
@@ -99,6 +100,8 @@ function pick(i, change = false) {
     $('#nick i').textContent = k.tag
     $('#ability').textContent = k.ability
     $('#hint').textContent = k.hint
+    $('#ultName').textContent = k.finisher
+    $('#ultDesc').textContent = k.ultimate
     let panel = $('#profile')
     panel.classList.remove('swapped')
     void panel.offsetWidth
@@ -230,9 +233,9 @@ function onEvent(name, f, data) {
     banner('')
   }
   if (name === 'special') {
-    toast = 0.845
+    toast = 1.41
     let el = $('#skillToast')
-    el.textContent = f.cfg.finisher
+    el.innerHTML = '<small>' + (f.blue ? 'CPU' : 'PLAYER') + '　/　ULTIMATE</small>' + f.cfg.finisher
     el.style.color = f.cfg.color
     el.classList.remove('pop')
     void el.offsetWidth
@@ -261,7 +264,7 @@ function setDummy() {
   el.classList.toggle('on', match.training)
   el.textContent =
     (match.active ? '陪练还击' : '陪练静止') +
-    (matchMedia('(pointer:coarse)').matches ? '　切换' : '　[ T ]')
+    (matchMedia('(pointer:coarse)').matches ? '　切换' : '　[ T ]　慢放 [ V ]')
 }
 function changeDummy() {
   if (match?.training && state === 'play') {
@@ -306,12 +309,14 @@ function guide() {
     'HOW TO PLAY',
     '操作指南',
     '<p>自动锁定对手。每回合 75 秒，击倒对手或在时间结束时保留更多生命即可得分。先赢两回合获胜。</p>' +
-      '<p>雄狮甩动双辫，第三击横扫。熊猫用掌格挡后再反推。雪兔用长耳弹击，可以连闪两次。野牛以蹄轻击，低头冲顶时能削双倍护盾。</p>' +
+      '<p>雄狮甩动双辫，第三击横扫。金雕用双翼格挡后反击。雪兔用长耳弹击，可以连闪两次。野牛以蹄轻击，低头冲顶时能削双倍护盾。</p>' +
       line('前进后退 · 绕对手移动', 'W S　·　A D　/　方向键') +
       line('轻击 · 重击', 'J　K　/　鼠标左、右键') +
       line('按住格挡 · 松开恢复护盾', '空格　/　L') +
       line('闪避 · 双箭头进度条显示冷却', 'Shift + 方向键') +
-      line('满能量时释放专属必杀', 'I') +
+      line('起跳 · 可在空中接闪避', 'U 或 E　+　方向键') +
+      line('出拳时控制弧线', 'A / D') +
+      line('能量充满后释放终极技', 'I') +
       line('暂停 · 声音 · 全屏', 'Esc　M　F') +
       '<p><strong>' +
       red.k.name +
@@ -321,10 +326,13 @@ function guide() {
       red.k.hint +
       '。必杀技「' +
       red.k.finisher +
-      '」可破防。</p>' +
+      '」可破防。' +
+      red.k.ultimate +
+      '。</p>' +
+      '<p>霸体能减伤并抵抗硬直，免疫能清除负面效果并避开伤害。中毒和灼烧会持续扣血，电击会让人短暂停顿，损坏会暂时封住一侧攻击。J 对应左拳，K 对应右拳。血条下方显示剩余时间。</p>' +
       '<p>按住攻击键可以连击，同时按住两个键便能交替攻击。距离太远容易打空，用 W 先靠近。对手光圈变红时侧闪，或在命中前瞬间格挡，抓住空档反击。攻击结束后才能防守。</p>' +
-      '<p>选人时用 1–4 或左右键切换拳手，上下键更换对手。训练时按 T 切换陪练是否还击。</p>' +
-      '<p><strong>标准手柄</strong>　左摇杆移动，LT / RT 轻重击，LB 防守，RB 闪避，Y 爆发，Start 暂停。触屏可用虚拟摇杆和按键，横屏视野更好。</p>',
+      '<p>选人时用 1–4 或左右键切换拳手，上下键更换对手。训练时按 T 切换陪练是否还击，按 V 在正常速度和 0.4 倍慢动作间切换。</p>' +
+      '<p><strong>标准手柄</strong>　左摇杆移动，LT / RT 轻重击，LB 防守，RB 闪避，A 跳跃，Y 终极技，Start 暂停。触屏可用虚拟摇杆和按键，横屏视野更好。</p>',
     [['返回', back]],
   )
 }
@@ -403,6 +411,8 @@ const binds = {
   ArrowRight: 'east',
   KeyJ: 'left',
   KeyK: 'right',
+  KeyU: 'jump',
+  KeyE: 'jump',
   Space: 'guard',
   KeyL: 'guard',
   ShiftLeft: 'dash',
@@ -450,6 +460,10 @@ function command(key) {
     return
   }
   if (key === 'KeyT') changeDummy()
+  if (key === 'KeyV' && match?.training && state === 'play') {
+    match.slow = !match.slow
+    audio.sound('click')
+  }
   if (key === 'Enter' && state === 'count') age = 2.34
 }
 window.addEventListener('keydown', (e) => {
@@ -531,11 +545,12 @@ const keyLabels = [
   ['J / K', '轻击 / 重击'],
   ['空格', '格挡'],
   ['Shift', '闪避'],
-  ['I', '爆发'],
+  ['U', '跳跃'],
+  ['I', '终极技'],
   ['Esc', '暂停'],
 ]
 function displayKeys() {
-  let pad = ['L', 'LT / RT', 'LB', 'RB', 'Y', 'Start']
+  let pad = ['L', 'LT / RT', 'LB', 'RB', 'A', 'Y', 'Start']
   $('#keys').innerHTML = keyLabels
     .map(([k, v], i) => '<span><kbd>' + (hasPad ? pad[i] : k) + '</kbd>' + v + '</span>')
     .join('')
@@ -566,7 +581,8 @@ function poll() {
     if (g.buttons[i].pressed && !padKeys.has(i)) {
       padKeys.add(i)
       audio.start()
-      if (nav[i]) command(nav[i])
+      if (i === 0 && !modal && state === 'play') pressed.add('jump')
+      else if (nav[i]) command(nav[i])
       else if (i === 2 && state === 'menu' && !modal) start(true)
       else if (names[i]) pressed.add(names[i])
     }
@@ -582,6 +598,7 @@ function commands() {
     fire: [use('right') || trig(7), use('left') || trig(6)],
     block: use('guard') || trig(4),
     dodge: pressed.has('dash'),
+    jump: pressed.has('jump'),
     special: pressed.has('boost'),
   }
   pressed.clear()
@@ -607,10 +624,45 @@ function setText(el, s) {
 function meter(el, n) {
   el.style.transform = 'scaleX(' + n.toFixed(3) + ')'
 }
+const tags = [0, 1].map((i) => {
+  let p = document.createElement('div')
+  p.className = 'timers'
+  $('.f' + i).append(p)
+  return Object.fromEntries(
+    Object.entries(states).map(([key, [label, color]]) => {
+      let e = document.createElement('span')
+      e.innerHTML = '<i></i><b></b><small></small>'
+      e.style.setProperty('--ink', color)
+      e.hidden = true
+      p.append(e)
+      return [key, { e, label, full: 0, prev: 0 }]
+    }),
+  )
+})
+function showConditions(f, i) {
+  for (let [key, obj] of Object.entries(tags[i])) {
+    const duration = key === 'riposte' ? f.riposte : f.status[key] || 0
+    const el = obj.e
+    if (duration <= 0) {
+      if (!el.hidden) el.hidden = true
+      obj.prev = 0
+      continue
+    }
+    if (duration > obj.prev) {
+      el.hidden = false
+      obj.full = duration
+      setText(el.children[1], (key === 'broken' ? (f.disabled ? '左拳' : '右拳') : '') + obj.label)
+    }
+    obj.prev = duration
+    meter(el.firstChild, duration / obj.full)
+    setText(el.lastChild, (Math.ceil(duration * 10) / 10).toFixed(1))
+  }
+}
 function hud() {
   let { players, wins, round, time, training, p } = match
   status.forEach((s, i) => {
     let f = players[i]
+    showConditions(f, i)
     setText(s.num, f.hp)
     meter(s.hp, f.hp / f.cfg.hp)
     meter(s.trail, f.hp / f.cfg.hp)
@@ -626,7 +678,7 @@ function hud() {
     s.power.parentNode.classList.toggle('charged', f.energy >= 100)
     for (let k = 0; k < 2; k++) s.wins[k].classList.toggle('win', wins[i] > k)
   })
-  setText($('#round'), training ? 'TRAINING' : 'ROUND ' + pad(round))
+  setText($('#round'), training ? (match.slow ? '0.4× SLOW' : 'TRAINING') : 'ROUND ' + pad(round))
   setText($('#time'), training ? '∞' : pad(Math.ceil(time)))
   $('#time').style.color = time <= 10 ? 'var(--hot)' : 'white'
   let combo = $('#combo'),
@@ -634,6 +686,11 @@ function hud() {
   if (combo.innerHTML !== str) combo.innerHTML = str
   $('#boost').classList.toggle('on', p.energy >= 100 && state === 'play')
   $('#hud').classList.toggle('finish', state === 'end')
+  $('#touch [data-bind=jump]').classList.toggle('sleep', p.air > 0 || p.land > 0)
+  for (let j of [0, 1])
+    document
+      .querySelector('[data-bind=' + (j ? 'left' : 'right') + ']')
+      .classList.toggle('sleep', !!p.status.broken && j === p.disabled)
   $('#touch [data-bind=dash]').classList.toggle('sleep', !p.charges)
   $('#touch [data-bind=boost]').classList.toggle('sleep', p.energy < 100)
 }
@@ -658,7 +715,7 @@ function step(dt) {
       audio.sound('bell')
     }
   } else if (state === 'play') {
-    if (age > (training ? 0.77 : 0.327)) banner('')
+    if (age > (training ? 0.384 : 0.327)) banner('')
     if (fx.freeze > 0) {
       fx.freeze -= dt
       return
@@ -684,6 +741,8 @@ function step(dt) {
         f.attack.timer = max(0, age - 0.113) * 0.76
         if (age > 0.743) f.attack = null
       }
+      f.returning = null
+      f.air = max(0, f.air - dt * 4.85)
       f.dash *= 1 - exp(dt, 12)
       if (!f.hp) {
         f.pos.addScaledVector(f.kick, dt * 0.37).clampLength(0, 6.63)
@@ -700,9 +759,11 @@ function step(dt) {
   }
 }
 function showZoom(id) {
-  return [5.19, 4.48, 5.43, 4.75][id]
+  return [5.65, 5.99, 5.84, 4.75][id]
 }
+let safety = 0
 function frameCamera(dt, display) {
+  if (display || age < 0.05) safety = 0
   let aspect = camera.aspect,
     portrait = aspect < 0.8,
     cut = age < 0.1
@@ -724,7 +785,7 @@ function frameCamera(dt, display) {
       )
       camera.fov = 35.76 + 4 * tall + ear * 2.9
       camera.lookAt(
-        -1.23 * h * clamp(aspect / 1.76, 0.704, 1.4) * (1 + 0.154 * ear),
+        -1.23 * h * clamp(aspect / 1.76, 0.704, 1.4) * (1 + 0.178 * ear + 0.23 * (user === 1)),
         (2.053 + ear * 0.422 - 0.05 * user) * h,
         0.072,
       )
@@ -740,11 +801,14 @@ function frameCamera(dt, display) {
     let end = state === 'end' ? smooth((age - 0.21) / 1.31) : 0
     let focusSkill = sin(PI * clamp(max(cpu.boost, p.boost) / 0.98))
     let aim = p.pos.clone().lerp(cpu.pos, 0.454)
-    let angle = 1.136 + sin(time * 0.7) * 0.094 - 0.24 * wide - 0.291 * zoom + 0.185 * focusSkill
+    let altitude = max(p.air, cpu.air)
+    let angle = 1.154 + sin(time * 0.7) * 0.094 - 0.24 * wide - 0.291 * zoom + 0.185 * focusSkill
     let span =
       4.971 +
       0.28 * dist +
-      0.711 * max(0, dist - 4.29) +
+      0.481 * max(0, dist - 4.29) +
+      0.71 * max(0, dist - 7.54) +
+      0.791 * altitude +
       zoom * 1.71 +
       0.502 * (p.id === 3 || cpu.id === 3) +
       0.618 * (p.id === 2 || cpu.id === 2) +
@@ -761,25 +825,27 @@ function frameCamera(dt, display) {
     pos.y =
       2.051 +
       0.474 * sin(time * 0.525) +
-      0.58 * wide +
+      0.92 * wide +
+      0.593 * altitude +
       zoom * 1.29 -
       0.438 * focusSkill +
       (portrait ? 1.74 : 0)
     aim.y = 1.558 + 0.253 * (cpu.id === 2 || p.id === 2) + 0.115 * (cpu.id === 3 || p.id === 3)
     if (portrait) aim.y = 1.727
+    aim.y += 0.418 * altitude + 0.11 * (p.id === 0 || cpu.id === 0)
     let goal = 41.81 - 0.753 * focusSkill + max(0, 1.51 - aspect) * 19 + 2.46 * p.dash + 1.316 * p.boost
     if (end) {
       let focus = p.pos.clone().lerp(cpu.pos, match.winner === 1 ? 0.39 : 0.61)
       let dest = focus
         .clone()
-        .addScaledVector(across, 5.604 + 0.32 * dist)
+        .addScaledVector(across, 5.204 + 0.383 * dist + 0.527 * max(0, dist - 5.05))
         .addScaledVector(dir, match.winner === 1 ? -1.96 : 1.96)
       dest.y = 1.494
       pos.lerp(dest, end)
       focus.y = 1.756
       aim.lerp(focus, end)
     }
-    let e = cut ? 1 : exp(dt, 14.6)
+    let e = cut ? 1 : exp(dt, p.dash > 0.01 || cpu.dash > 0.01 ? 7.3 : 13.7)
     orbit.lerp(pos, e)
     point.lerp(aim, e)
     fov = mix(fov, goal, e)
@@ -789,7 +855,35 @@ function frameCamera(dt, display) {
       camera.position
         .addScaledVector(across, a * cos(time * 127) * 0.38)
         .add(V(0, a * sin(time * 146) * 0.59, 0))
-    camera.lookAt(point)
+    // Fit the moving silhouettes in camera space. Keep ears above the ropes
+    // and below the health bars, even when a dash crosses the camera axis.
+    const focus = point.clone()
+    const flight = max(p.air, cpu.air)
+    focus.y += flight * 0.234
+    const view = focus.clone().sub(camera.position).normalize()
+    const lateral = V()
+      .crossVectors(view, V(0, 1, 0))
+      .normalize()
+    const high = V().crossVectors(lateral, view).normalize()
+    const tangent = Math.tan(((fov - 2.19 * fx.punch) * PI) / 360)
+    let dolly = 0
+    for (let f of [p, cpu]) {
+      let edge = f.pos.clone().sub(camera.position)
+      const top = ([3.436, 3.214, 3.995, 3.514][f.id] + f.air) * (1 - 0.75 * f.fall)
+      const d = edge.dot(view)
+      dolly = max(dolly, (Math.abs(edge.dot(lateral)) + 1.27) / (tangent * aspect * 0.928) - d)
+      const bottom = -edge.dot(high)
+      edge.y += top
+      const room = 0.833 - 0.103 * clamp(f.air)
+      dolly = max(
+        dolly,
+        edge.dot(high) / (tangent * room) - edge.dot(view) + 0.14,
+        bottom / (tangent * 0.922) - d,
+      )
+    }
+    safety = mix(safety, dolly, exp(dt, dolly > safety ? 32 : 6.7))
+    camera.position.addScaledVector(view, -max(safety, dolly - 0.32))
+    camera.lookAt(focus)
     camera.rotateZ(a * 0.126 * sin(time * 89) + 0.014 * p.strafe + 0.022 * p.dash * p.dashSide)
     camera.fov = fov - 2.19 * fx.punch
   }
@@ -807,13 +901,17 @@ function frame() {
   if (document.hidden) return
   poll()
   if (modal) return
+  if (state === 'play' && match.training && match.slow) dt *= 0.4
   time += dt
   step(dt)
   let display = state === 'menu'
   if (__WITH_MUSIC__) audio.rhythm(state === 'play' && !match?.training)
   if (display) {
     swap = min(1, swap + dt * 2.37)
-    introMan.yaw = (user === 1 ? -0.409 : -0.532) + 0.128 * sin(time * 0.763) - 0.53 * (1 - swap) ** 2
+    introMan.yaw =
+      (user === 1 ? -0.436 : user === 2 ? -0.371 : -0.506) +
+      0.128 * sin(time * 0.763) -
+      0.53 * (1 - swap) ** 2
     pose(introMan, time, true)
   } else {
     if (state !== 'play' || fx.freeze <= 0) animated += dt * (state === 'end' ? 0.22 : 1)

@@ -1,6 +1,7 @@
 const fs = require('fs'),
   dir = process.argv[2],
   last = dir === 'cut2',
+  show = process.argv.includes('--showcase'),
   R = 48000,
   length = fs.readdirSync(dir).filter((f) => f.endsWith('.jpg')).length * 800,
   { sin, cos, PI, exp, tanh, min, max, abs, pow } = Math,
@@ -66,16 +67,36 @@ function clink(at, v, p = 0, freq = 551) {
     true,
   )
 }
-const hit = (length / 800 - 123) / 60,
-  start = (last ? 276 : 302) / 60,
-  beat = (hit - start) / 28,
+// Each cut lasts four bars. Leave a gap in the beat for the final charge.
+const hit = show ? 22 : (length / 800 - 123) / 60,
+  start = show ? 3 : (last ? 276 : 302) / 60,
+  beat = show ? 0.375 : (hit - start) / 28,
   enter = start - 140 / 60
 boom(0.001, 0.328)
-sweep(1.213, 0.35, 0.421, 0.32)
-boom(1.213, 0.242)
-sweep(enter, 0.412, 0.42, -0.21)
-boom(enter, 0.288)
-for (let t = 0; t < 3; t++) clink(enter + t * 0.78, 0.147, 0.3, 330 + 55 * t)
+if (show) {
+  for (let i = 0; i < 4; i++) {
+    let at = i * 6,
+      fin = [5, 4.033, 4.683, 4][i] + at
+    if (i) {
+      sweep(at, 0.333, 0.37, 0.22)
+      boom(at, 0.263)
+    }
+    sweep(at + 0.75, 0.291, 0.307, -0.26)
+    clink(at + 0.75, 0.129, 0.23, 330 + i * 90)
+    sweep(at + 1.65, 0.399, 0.39, 0.31)
+    sweep(at + 3.32, 0.664, 0.36, -0.26)
+    if (i < 3) {
+      sweep(fin, 0.348, 0.39, 0.126)
+      boom(fin, 0.24)
+    }
+  }
+} else {
+  sweep(1.213, 0.35, 0.421, 0.32)
+  boom(1.213, 0.242)
+  sweep(enter, 0.412, 0.42, -0.21)
+  boom(enter, 0.288)
+  for (let t = 0; t < 3; t++) clink(enter + t * 0.78, 0.147, 0.3, 330 + 55 * t)
+}
 for (let k = 0; k < 4; k++) {
   const base = last ? 61.735 : 55
   synth(
@@ -96,7 +117,7 @@ synth(0, length / R, 0.028, (t, u) => {
 })
 sweep(start, 1, 0.48, -0.17)
 boom(start, 0.32)
-sweep(last ? 14.68 : 8.62, 0.47, 0.35, 0.25)
+if (!show) sweep(last ? 14.68 : 8.62, 0.47, 0.35, 0.25)
 sweep(hit, 0.48, 0.47, -0.2)
 boom(hit, 0.48)
 function kick(at, v) {
@@ -166,10 +187,14 @@ function arp(at, f, v, pan) {
 let tones = last
   ? [61.735, 61.735, 61.735, 46.249, 55, 51.913, 61.735, 46.249, 61.735]
   : [55, 55, 55, 43.654, 55, 48.999, 43.654, 48.999, 55]
-for (let k = -1; k < 9; k++) {
+if (show)
+  tones = [
+    55, 55, 43.654, 48.999, 55, 65.406, 43.654, 48.999, 73.416, 65.406, 55, 48.999, 43.654, 48.999, 55,
+  ]
+for (let k = show ? 0 : -1; k < (show ? 15 : 9); k++) {
   let o = start + (k - 2) * 4 * beat,
     fr = tones[k] || tones[0],
-    light = k < 0 || k === 1 || k === 6,
+    light = show ? k % 4 === 0 : k < 0 || k === 1 || k === 6,
     accent = k === 3 || k === 8 || k === 9 || k === 11
   for (let j = 0; j < 16; j++) {
     let at = o + (j * beat) / 4
@@ -218,7 +243,7 @@ for (let i = 0; i < 3; i++)
     0.11,
     i * 0.4 - 0.4,
   )
-for (let j of [3, 7, 8]) {
+for (let j of show ? [3, 7, 11, 13] : [3, 7, 8]) {
   let t = start + (j - 2) * 4 * beat
   for (let i of [0, 3, 6])
     synth(
