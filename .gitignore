@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+*.raw
+*.mp4
+frames/
+cut1/
+cut2/
+WildRing.html
+Cast.html
+reel.html

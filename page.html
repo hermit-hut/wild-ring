@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>动物拳击 ／ WILD RING</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      style="position: absolute"
+      aria-hidden="true"
+    >
+      <defs>
+        <symbol id="logo" viewBox="0 0 76 46">
+          <path fill="currentColor" d="M0 44 21 2H75L67 18H49L36 44H21L34 18H27L14 44Z" />
+        </symbol>
+        <symbol id="ar" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+        <symbol id="sounds" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14" />
+        </symbol>
+        <symbol id="mute" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6" />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></symbol>
+        <symbol id="pauseMark" viewBox="0 0 24 24"><path stroke-width="5" d="M7 4v16M17 4v16" /></symbol>
+        <symbol id="pad" viewBox="0 0 24 24">
+          <path d="M5 6h14q2 0 3 10t-6-1H8q-7 11-6 1T5 6ZM5 10h6M8 7v6m7-2h.5M18 9h.5" />
+        </symbol>
+        <symbol id="book" viewBox="0 0 24 24">
+          <path d="M2 5h7l3 1.5L15 5h7v14h-7l-3 1-3-1H2zM12 6v14" />
+        </symbol>
+        <symbol id="aim" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 1v5m0 12v5M1 12h5m12 0h5" />
+        </symbol>
+        <symbol id="shield" viewBox="0 0 24 24"><path d="M3 5 12 2l9 3v6q0 6-9 11-9-5-9-11Z" /></symbol>
+        <symbol id="spark" viewBox="0 0 24 24">
+          <path fill="currentColor" stroke="none" d="M11 1h9l-7 9h8L6 24l4-11H4Z" />
+        </symbol>
+      </defs>
+    </svg>
+    <canvas id="world"></canvas>
+    <div id="vignette"></div>
+    <div id="impact"></div>
+    <main id="menu">
+      <div class="shade"></div>
+      <div id="identity">
+        <svg viewBox="0 0 100 94" fill="currentColor">
+          <g stroke="none" fill="currentColor">
+            <path d="M16 65q18-27 34-27t34 27q12 19-6 23c-9 2-17-6-28-6s-19 8-28 6q-18-4-6-23Z" />
+            <ellipse cx="35" cy="19" rx="10" ry="16" transform="rotate(-13 35 19)" />
+            <ellipse cx="65" cy="19" rx="10" ry="16" transform="rotate(13 65 19)" />
+            <ellipse cx="12" cy="40" rx="9" ry="14" transform="rotate(-25 12 40)" />
+            <ellipse cx="88" cy="40" rx="9" ry="14" transform="rotate(25 88 40)" />
+          </g>
+        </svg>
+        <div>动物拳击<small>WILD RING</small></div>
+      </div>
+      <section id="lineup">
+        <div id="profile">
+          <div class="cat"><s></s><span id="animal"></span><span id="role"></span></div>
+          <div id="nick"><strong></strong><i></i></div>
+          <div id="ability"></div>
+          <div id="hint"></div>
+        </div>
+        <div id="roster" aria-label="选择拳手"></div>
+        <div id="options">
+          <div>
+            <span>对手</span
+            ><button id="lastCpu" aria-label="上一位对手">
+              <svg><use href="#ar" /></svg></button
+            ><strong id="opponent"></strong
+            ><button id="nextCpu" aria-label="下一位对手">
+              <svg><use href="#ar" /></svg>
+            </button>
+          </div>
+          <div>
+            <span>难度</span
+            ><button id="prev" aria-label="降低难度">
+              <svg><use href="#ar" /></svg></button
+            ><strong id="difficulty"></strong
+            ><button id="next" aria-label="提高难度">
+              <svg><use href="#ar" /></svg>
+            </button>
+          </div>
+        </div>
+        <button class="primary" id="start">
+          <span>开始对战</span
+          ><svg viewBox="0 0 40 24"><path d="M3 3 11 12 3 21M15 3 23 12 15 21M27 3 35 12 27 21" /></svg>
+        </button>
+        <div id="sub">
+          <button id="train">
+            <svg><use href="#aim" /></svg>自由训练</button
+          ><button id="help">
+            <svg><use href="#book" /></svg>操作指南
+          </button>
+        </div>
+      </section>
+      <div id="record"></div>
+    </main>
+    <div id="hud" hidden>
+      <section id="topbar">
+        <div class="fighter f0">
+          <div class="name">
+            <strong>赤焰</strong><span>PLAYER</span><b class="dots"><i></i><i></i></b
+            ><em class="lifeNum"></em>
+          </div>
+          <div class="health">
+            <div class="trail"></div>
+            <div class="hp"></div>
+          </div>
+          <div class="meters">
+            <svg><use href="#shield" /></svg>
+            <div class="shield"><div></div></div>
+            <svg><use href="#spark" /></svg>
+            <div class="power"><div></div></div>
+            <svg viewBox="0 0 24 24"><path d="M3 4l7 8-7 8M12 4l7 8-7 8" stroke-width="3.5" /></svg>
+            <div class="dash"><div></div></div>
+          </div>
+        </div>
+        <div id="timer"><small id="round">ROUND 01</small><strong id="time">75</strong></div>
+        <div class="fighter f1">
+          <div class="name">
+            <strong>墨山</strong><span>CPU</span><b class="dots"><i></i><i></i></b
+            ><em class="lifeNum"></em>
+          </div>
+          <div class="health">
+            <div class="trail"></div>
+            <div class="hp"></div>
+          </div>
+          <div class="meters">
+            <svg><use href="#shield" /></svg>
+            <div class="shield"><div></div></div>
+            <svg><use href="#spark" /></svg>
+            <div class="power"><div></div></div>
+            <svg viewBox="0 0 24 24"><path d="M3 4l7 8-7 8M12 4l7 8-7 8" stroke-width="3.5" /></svg>
+            <div class="dash"><div></div></div>
+          </div>
+        </div>
+      </section>
+      <div id="floaters"></div>
+      <div id="message"><strong></strong><b></b></div>
+      <div id="combo"></div>
+      <div id="skillToast"></div>
+      <div id="boost">
+        <svg><use href="#spark" /></svg>爆发就绪 <kbd>I</kbd>
+      </div>
+      <button id="dummy">陪练静止　T</button>
+      <div id="keys"></div>
+      <div id="touch">
+        <div id="stick"><div></div></div>
+        <button data-bind="left">轻击</button><button data-bind="right">重击</button
+        ><button data-bind="dash">闪</button><button data-bind="guard">防</button
+        ><button data-bind="boost">爆发</button>
+      </div>
+    </div>
+    <nav>
+      <button id="sound" aria-label="开关声音" title="声音 M">
+        <svg><use href="#sounds" /></svg></button
+      ><button id="full" aria-label="切换全屏" title="全屏 F">
+        <svg><use href="#expand" /></svg></button
+      ><button id="pause" aria-label="暂停" title="暂停 Esc">
+        <svg><use href="#pauseMark" /></svg>
+      </button>
+    </nav>
+    <aside id="overlay" hidden>
+      <section class="dialog">
+        <div class="eyebrow"></div>
+        <h2></h2>
+        <div id="content"></div>
+        <div id="choices"></div>
+      </section>
+    </aside>
+    <div id="loading"><i></i>拳手热身中</div>
+    <script>
+      document.getElementById('world').addEventListener('webglcontextcreationerror', function () {
+        document.getElementById('loading').textContent =
+          '浏览器无法启动 WebGL 2，请开启图形加速后重新载入。'
+      })
+      /*JS*/
+    </script>
+  </body>
+</html>

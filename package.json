@@ -1,0 +1,17 @@
+{
+  "name": "wild-ring",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "动物拳击 WILD RING · 3D 单机拳击游戏",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
